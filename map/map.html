@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ONE ONLINE | Network Map</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#08111f;--panel:#101d30;--panel2:#172840;--line:#293b54;--text:#edf4ff;--muted:#91a4bf;--green:#10b981}
+*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}button,input,select,textarea{font:inherit}button{cursor:pointer}
+#app{height:100%;display:flex;flex-direction:column}.topbar{height:58px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:#0d192b;border-bottom:1px solid var(--line);z-index:500}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:14px;white-space:nowrap}.brand-icon{width:34px;height:34px;border-radius:10px;background:#123d35;display:grid;place-items:center;font-size:18px}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:7px;flex-wrap:wrap}.btn{border:1px solid #344963;background:#1a2b43;color:#e8f1ff;border-radius:8px;padding:8px 11px;font-size:11px;font-weight:700}.btn:hover{filter:brightness(1.15)}.btn:disabled{opacity:.35;cursor:not-allowed}.btn.primary{background:#087f5b;border-color:#0c9c70;color:#fff}.btn.danger{background:#44232d;border-color:#733541;color:#ffabb2}.btn.active{background:#075b47;border-color:#10b981}
+.status{font-size:10px;color:#9eb1ca;white-space:nowrap}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5a23b;margin-right:6px}.status.ok:before{background:#10b981}.status.err:before{background:#fb626b}
+.workspace{position:relative;flex:1;min-height:0}#map{height:100%;width:100%;background:#101d2e}#map.network-view{background-color:#081321;background-image:linear-gradient(#18314a55 1px,transparent 1px),linear-gradient(90deg,#18314a55 1px,transparent 1px),radial-gradient(ellipse at 50% 40%,#12324b 0%,#081321 72%);background-size:34px 34px,34px 34px,100% 100%}
+.panel{position:absolute;z-index:450;top:12px;left:12px;width:310px;max-height:calc(100% - 24px);overflow:auto;background:#0e1a2bf5;border:1px solid #34465e;border-radius:13px;box-shadow:0 12px 35px #0005}
+.panel-head{padding:13px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.panel-head strong{font-size:12px}.panel-body{padding:12px}.search{width:100%;height:36px;border:1px solid #34465e;border-radius:8px;background:#091525;color:#fff;padding:0 10px;font-size:11px;outline:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}.stat{background:#172840;border:1px solid #2b405c;border-radius:8px;padding:9px}.stat b{display:block;font-size:17px}.stat span{font-size:9px;color:var(--muted)}
+.node-list{display:grid;gap:6px;margin-top:10px}.node-row{display:flex;align-items:center;gap:9px;padding:9px;background:#14243a;border:1px solid #293d58;border-radius:8px;cursor:pointer}.node-row:hover{border-color:#10b981}.node-emoji{width:29px;height:29px;display:grid;place-items:center;background:#20344e;border-radius:8px;font-size:16px;flex:none}.node-copy{min-width:0;flex:1}.node-copy b{display:block;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.node-copy small{font-size:9px;color:var(--muted)}
+.empty{padding:18px;text-align:center;color:#8296b1;font-size:11px;border:1px dashed #34465e;border-radius:8px;overflow-wrap:anywhere}
+.map-tools{position:absolute;z-index:430;right:12px;top:12px;display:grid;gap:7px;justify-items:end}.map-tools .btn{box-shadow:0 5px 15px #0005;white-space:nowrap}.tool{width:39px;height:39px;border:1px solid #40536d;background:#102039ed;color:#fff;border-radius:9px;font-size:16px;box-shadow:0 5px 15px #0004}
+.legend{position:absolute;z-index:420;right:12px;bottom:14px;background:#0e1a2bf0;border:1px solid #34465e;border-radius:10px;padding:10px 12px;max-width:210px;font-size:9px;box-shadow:0 12px 35px #0005}.legend-title{font-weight:800;margin-bottom:7px}.legend-row{display:flex;align-items:center;gap:7px;margin:5px 0;color:#c8d5e7}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#122139;color:#edf4ff}.leaflet-popup-content{margin:10px 12px;font-family:Inter,sans-serif;font-size:11px}.popup-title{font-weight:800;font-size:13px;margin-bottom:5px}.popup-meta{color:#b6c7dc;line-height:1.7}
+.modal-bg{position:fixed;inset:0;z-index:1000;background:#000b;display:none;align-items:center;justify-content:center;padding:14px}.modal-bg.show{display:flex}.modal{width:min(480px,100%);max-height:92vh;overflow:auto;background:#122139;border:1px solid #3a506d;border-radius:14px;box-shadow:0 20px 70px #0009;padding:18px}.modal h3{font-size:16px;margin:0 0 14px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{min-width:0}.field.full{grid-column:1/-1}.field label{display:block;font-size:10px;font-weight:700;color:#b9c9dd;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;border:1px solid #354a66;background:#091729;color:#f1f6ff;border-radius:8px;padding:9px;font-size:11px;outline:none}.field textarea{min-height:65px;resize:vertical}.modal-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:15px;flex-wrap:wrap}
+.details{font-size:11px;line-height:1.8;color:#c7d5e7}.details b{color:#fff}.toast{position:fixed;z-index:2000;bottom:20px;left:50%;transform:translate(-50%,15px);opacity:0;pointer-events:none;background:#17382f;color:#d7fff0;border:1px solid #26765c;padding:11px 16px;border-radius:9px;font-size:11px;font-weight:700;transition:.2s;max-width:90vw;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+.loading{position:absolute;inset:0;z-index:600;background:#08111fe8;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:12px}.spinner{width:30px;height:30px;border:3px solid #344963;border-top-color:#10b981;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.leaflet-div-icon{background:transparent;border:0}.marker{width:31px;height:31px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 3px 10px #0008}.marker span{transform:rotate(45deg);font-size:15px}.connection-flow-dot{stroke:#fff;stroke-width:1.2;filter:drop-shadow(0 0 4px currentColor)}
+.live-location-marker{width:22px;height:22px;border-radius:50%;background:#1687ff;border:4px solid #fff;box-shadow:0 0 0 5px #1687ff44,0 2px 12px #0009;position:relative}
+.live-location-marker:after{content:"";position:absolute;inset:-9px;border:2px solid #1687ff;border-radius:50%;animation:livePulse 1.8s ease-out infinite}
+@keyframes livePulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+@media(max-width:700px){.topbar{height:auto;min-height:56px;padding:7px;align-items:flex-start}.brand{font-size:11px}.top-actions{gap:4px}.btn{padding:7px 8px;font-size:9px}.status{display:none}.panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:38%}.panel-head{padding:9px 11px}.panel-body{padding:9px}.stats{margin:7px 0}.node-list{grid-template-columns:1fr 1fr;gap:5px}.node-row{padding:6px}.node-emoji{width:25px;height:25px}.map-tools{top:8px;right:8px}.tool{width:34px;height:34px}.legend{right:8px;bottom:calc(38% + 18px);max-width:160px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+/* Network Locations is now a compact header dropdown, not a permanent map overlay. */
+.panel{display:none;position:absolute;top:8px;left:10px;bottom:auto;right:auto;width:min(285px,calc(100vw - 20px));max-height:calc(100% - 16px);overflow:auto;z-index:700;background:#0e1a2bf7;border:1px solid #34465e;border-radius:12px;box-shadow:0 14px 38px #0008}
+.panel.open{display:block}
+.panel-head{padding:9px 10px}.panel-head strong{font-size:11px}.panel-body{padding:9px}.search{height:33px}.stats{gap:5px;margin:7px 0}.stat{padding:7px}.stat b{font-size:15px}.stat span{font-size:8px}.node-list{gap:5px}.node-row{padding:7px}.node-emoji{width:26px;height:26px}
+#locationsToggleBtn{white-space:nowrap;padding:7px 9px;font-size:10px}
+@media(max-width:700px){.panel{top:7px;left:7px;right:auto;bottom:auto;width:min(270px,calc(100vw - 14px));max-height:calc(100% - 14px)}#locationsToggleBtn{padding:6px 7px;font-size:9px}.top-actions{margin-left:auto;justify-content:flex-end;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+ <div class="brand"><div class="brand-icon">🗺️</div><div>ONE ONLINE<br><small style="font-size:9px;color:#91a4bf;font-weight:600">NETWORK MAP</small></div></div>
+ <div class="top-actions">
+  <button class="btn" id="locationsToggleBtn" onclick="toggleLocationsPanel()">📍 Locations <span id="headerNodeCount">0</span></button>
+  <span id="syncStatus" class="status">Connecting to Sheets...</span>
+  <button class="btn" id="viewModeBtn" onclick="toggleEditMode()">👁 View Mode</button>
+  <button class="btn" id="undoBtn" onclick="undo()" disabled>↶ Undo</button>
+  <button class="btn" id="redoBtn" onclick="redo()" disabled>↷ Redo</button>
+  <button class="btn" onclick="openConnectionModal()">＋ Connect</button>
+  <button class="btn" onclick="openSettings()">⚙ Settings</button>
+ </div>
+</header>
+<main class="workspace">
+ <div id="map"></div>
+ <aside class="panel" id="locationsPanel"><div class="panel-head"><strong>📍 Network Locations</strong><div style="display:flex;gap:5px"><button class="btn" style="padding:5px 8px" onclick="loadAll()" title="Refresh">↻</button><button class="btn" style="padding:5px 8px" onclick="toggleLocationsPanel(false)" title="Close">✕</button></div></div>
+  <div class="panel-body"><input class="search" id="searchBox" placeholder="Search name, IP, code..." oninput="renderNodeList()">
+   <div class="stats"><div class="stat"><b id="nodeCount">0</b><span>LOCATIONS</span></div><div class="stat"><b id="lineCount">0</b><span>CONNECTIONS</span></div><div class="stat"><b id="customerCount">0</b><span>CUSTOMERS</span></div></div>
+   <div id="nodeList" class="node-list"><div class="empty">Loading locations...</div></div>
+  </div>
+ </aside>
+ <div class="map-tools">
+  <button class="btn" id="liveLocationBtn" onclick="toggleLiveLocation()">📍 My Live Location</button>
+  <button class="btn primary" onclick="startRootAdd('pole')">＋ Add Pole</button>
+  <button class="btn primary" onclick="startRootAdd('main_box')">＋ Add Main Box</button>
+  <button class="tool" onclick="map.zoomIn()">＋</button><button class="tool" onclick="map.zoomOut()">−</button>
+  <button class="tool" onclick="goDefaultView()">⌖</button><button class="tool" onclick="cycleLayer()">🌍</button><button class="tool" onclick="loadAll()">↻</button>
+ </div>
+ <div class="legend"><div class="legend-title">NETWORK LEGEND</div><div id="legendItems"></div></div>
+ <div class="loading" id="loading"><div class="spinner"></div><b>Loading Network Map...</b><span style="color:#91a4bf">Preparing your network map...</span></div>
+</main></div>
+
+<div class="modal-bg" id="nodeModal"><div class="modal">
+ <h3 id="nodeModalTitle">Add Location</h3><input type="hidden" id="editNodeId"><input type="hidden" id="nodeType">
+ <div class="form-grid">
+  <div class="field full"><label id="nameLabel">Name *</label><input id="nodeName" placeholder="Enter name"></div>
+  <div class="field" id="ipField"><label>Customer IP</label><input id="nodeIP" placeholder="192.168.1.10"></div>
+  <div class="field" id="codeField"><label>Code / Auto ID (optional)</label><input id="nodeCode" placeholder="খালি রাখলে Auto ID হবে"></div>
+  <div class="field" id="sourceField"><label>Source / Parent</label><select id="nodeParent"></select></div>
+  <div class="field" id="connectionField"><label>Connection Type</label><select id="nodeConnectionType"></select></div>
+  <div class="field"><label>Latitude *</label><input id="nodeLat" type="number" step="any"></div>
+  <div class="field"><label>Longitude *</label><input id="nodeLng" type="number" step="any"></div>
+  <div class="field full" id="addressField"><label>Address</label><input id="nodeAddress" placeholder="Address"></div>
+  <div class="field full"><label>Note</label><textarea id="nodeNote"></textarea></div>
+ </div>
+ <div class="modal-actions"><button class="btn" onclick="chooseOnMap()">📌 Choose on Map</button><button class="btn" onclick="closeModal('nodeModal')">Cancel</button><button class="btn primary" onclick="saveNode()">Save Location</button></div>
+</div></div>
+
+<div class="modal-bg" id="detailModal"><div class="modal"><h3 id="detailTitle">Location Details</h3><div id="detailContent" class="details"></div>
+ <div class="modal-actions"><button class="btn" onclick="closeModal('detailModal')">Close</button><button class="btn primary" id="detailAddBtn" onclick="addChildSelected()">＋ Add Child</button><button class="btn" onclick="editSelected()">✎ Edit</button><button class="btn danger" onclick="deleteSelected()">Delete</button></div>
+</div></div>
+
+<div class="modal-bg" id="lineModal"><div class="modal"><h3>Connect Locations</h3><div class="form-grid">
+ <div class="field"><label>From *</label><select id="lineFrom"></select></div><div class="field"><label>To *</label><select id="lineTo"></select></div>
+ <div class="field full"><label>Connection Type</label><select id="lineType"></select></div></div>
+ <div class="modal-actions"><button class="btn" onclick="closeModal('lineModal')">Cancel</button><button class="btn primary" onclick="saveConnection()">Save Connection</button></div>
+</div></div>
+<div class="modal-bg" id="childTypeModal"><div class="modal">
+ <h3>＋ Select what to add</h3>
+ <div id="childTypeChoices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px"></div>
+ <div class="modal-actions"><button class="btn" onclick="closeModal('childTypeModal')">Cancel</button></div>
+</div></div>
+<div class="modal-bg" id="settingsModal"><div class="modal" style="width:min(620px,100%)">
+ <h3>⚙ Map Settings</h3><div style="font-size:10px;color:#91a4bf;margin:-7px 0 12px">একটি Type-এর নাম বা Icon বদলালে সেই Type-এর সব Marker, List ও Legend একসঙ্গে বদলাবে।</div>
+ <div class="form-grid">
+  <div class="field"><label>Map Layer</label><select id="setLayer"><option value="road">Road Map</option><option value="satellite">Satellite</option><option value="hybrid">Hybrid</option><option value="network">Network Grid</option></select></div>
+  <div class="field"><label>Default Zoom (1–20)</label><input id="setZoom" type="number" min="1" max="20"></div>
+  <div class="field"><label>Center Latitude</label><input id="setLat" type="number" step="any"></div>
+  <div class="field"><label>Center Longitude</label><input id="setLng" type="number" step="any"></div>
+  <div class="field"><label>Connection Line Width</label><input id="setWidth" type="number" min="1" max="12"></div>
+  <div class="field"><label>Line Opacity (0.1–1)</label><input id="setOpacity" type="number" min="0.1" max="1" step="0.05"></div>
+  <div class="field"><label>Animation Speed</label><input id="setSpeed" type="number" min="0.1" max="5" step="0.1"></div>
+  <div class="field"><label>Moving Data Dots</label><select id="setAnimated"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
+  <div class="field full"><label>Global Item Name, Icon & Color (একবার পরিবর্তন করলে ওই ধরনের সব আইটেমে পরিবর্তন হবে)</label><div id="typeAppearanceSettings" class="form-grid"></div></div>
+  <div class="field full"><label>Connection Type Colors</label><div id="connectionColorSettings" class="form-grid"></div></div>
+ </div>
+ <div class="modal-actions"><button class="btn" onclick="resetSettings()">Reset Defaults</button><button class="btn" onclick="closeModal('settingsModal')">Cancel</button><button class="btn primary" onclick="applySettings()">Save Settings</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const LOCAL_KEY='one_online_network_map_v1';
+const API_URL='https://script.google.com/macros/s/AKfycbxmDzfnY3LpvfvHjC4usnZiBT4BX4KZIjVoCGcSULikoTKQaC_mj7cbG_zUaiTyZ4sb8w/exec';
+const DEFAULT_SETTINGS={
+ view:'road',centerLat:22.3569,centerLng:91.7832,zoom:13,
+ types:[
+  {id:'main_box',name:'Main Box',icon:'🗄️',color:'#e74c3c',enabled:true},
+  {id:'sub_box',name:'Sub Box',icon:'📦',color:'#2878d0',enabled:true},
+  {id:'pole',name:'Pole',icon:'🗼',color:'#e89b21',enabled:true},
+  {id:'switch',name:'Switch',icon:'🔀',color:'#a855f7',enabled:true},
+  {id:'customer',name:'Customer',icon:'🏠',color:'#12a66a',enabled:true}],
+ connectionTypes:[
+  {id:'direct',name:'Direct Link',color:'#a855f7',enabled:true},{id:'fiber',name:'Fiber',color:'#10b981',enabled:true},
+  {id:'main_fiber',name:'Main Fiber',color:'#ff3030',enabled:true},{id:'main_link',name:'Main Link',color:'#f97316',enabled:true},
+  {id:'sub_link',name:'Sub Link',color:'#06b6d4',enabled:true},{id:'switch_link',name:'Switch Link',color:'#2878d0',enabled:true},
+  {id:'box_link',name:'Box Link',color:'#84cc16',enabled:true},{id:'utp',name:'UTP',color:'#3b82f6',enabled:true},
+  {id:'wireless',name:'Wireless',color:'#e6a23c',enabled:true}],
+ wire:{width:4,opacity:.95,speed:1.1,animated:true}
+};
+const $=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
+let map,nodeLayer,lineLayer,layers={},currentLayer='road',nodes=[],connections=[],settings=clone(DEFAULT_SETTINGS);
+let editMode=false,selectedNodeId=null,chooseLocation=false,undoStack=[],redoStack=[],saveTimer=null,saving=false,saveAgain=false,flow=[],raf=null;
+let liveWatchId=null,liveMarker=null,liveAccuracy=null,liveLocationActive=false,liveFirstFix=true,liveLastPosition=null;
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(window._toast);window._toast=setTimeout(()=>$('toast').classList.remove('show'),2600);}
+function status(s,c=''){$('syncStatus').textContent=s;$('syncStatus').className='status '+c;}
+function readLocalData(){
+ try{const raw=localStorage.getItem(LOCAL_KEY);return raw?JSON.parse(raw):null;}
+ catch(e){console.warn('Local map data read error',e);return null;}
+}
+function writeLocalData(){
+ try{localStorage.setItem(LOCAL_KEY,JSON.stringify({nodes,connections,settings,updatedAt:new Date().toISOString()}));return true;}
+ catch(e){status('Local save failed','err');toast('Browser storage is full or unavailable. Export/backup your data.');return false;}
+}
+function loadLeaflet(){
+ if(window.L)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const sources=[
+   'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+  ];
+  let index=0;
+  function next(){
+   if(window.L){resolve();return;}
+   if(index>=sources.length){reject(new Error('Map library could not load. Check your internet connection or CDN access.'));return;}
+   const script=document.createElement('script');script.src=sources[index++];script.onload=()=>window.L?resolve():next();script.onerror=()=>{script.remove();next();};
+   document.head.appendChild(script);
+  }
+  next();
+ });
+}
+function initMap(){
+ map=L.map('map',{zoomControl:false,preferCanvas:true,renderer:L.canvas({padding:.5})}).setView([settings.centerLat,settings.centerLng],settings.zoom);
+ layers.road=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,attribution:'© OpenStreetMap © CARTO'});
+ layers.satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
+ layers.hybrid=L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})]);
+ layers.network=L.layerGroup([]);layers.road.addTo(map);nodeLayer=L.layerGroup().addTo(map);lineLayer=L.layerGroup().addTo(map);
+}
+function setLayer(n){if(!layers[n])n='road';Object.values(layers).forEach(l=>{if(map.hasLayer(l))map.removeLayer(l)});if(n!=='network')layers[n].addTo(map);$('map').classList.toggle('network-view',n==='network');currentLayer=n;}
+function cycleLayer(){let a=['road','satellite','hybrid','network'];setLayer(a[(a.indexOf(currentLayer)+1)%a.length]);settings.view=currentLayer;saveSettings({view:currentLayer});}
+function goDefaultView(){map.setView([Number(settings.centerLat)||22.3569,Number(settings.centerLng)||91.7832],Number(settings.zoom)||13);}
+
+function liveLocationIcon(){
+ return L.divIcon({className:'',html:'<div class="live-location-marker"></div>',iconSize:[22,22],iconAnchor:[11,11]});
+}
+function toggleLiveLocation(){
+ if(liveLocationActive){stopLiveLocation();return;}
+ if(!navigator.geolocation){toast('এই browser-এ Location support নেই।');return;}
+ if(!window.isSecureContext){toast('Live Location চালাতে HTTPS website ব্যবহার করতে হবে।');return;}
+ liveLocationActive=true;liveFirstFix=true;
+ const btn=$('liveLocationBtn');btn.textContent='⏳ Getting Location...';btn.classList.add('active');
+ toast('Browser location permission চাইলে Allow করুন।');
+ liveWatchId=navigator.geolocation.watchPosition(position=>{
+  const lat=position.coords.latitude,lng=position.coords.longitude;
+  const accuracy=Math.max(5,Number(position.coords.accuracy)||25),point=[lat,lng];
+  liveLastPosition={lat,lng,accuracy,time:position.timestamp};
+  if(!liveMarker){liveMarker=L.marker(point,{icon:liveLocationIcon(),zIndexOffset:10000,interactive:true}).bindPopup('<b>📍 My Live Location</b><br>আপনার বর্তমান অবস্থান').addTo(map);}
+  else{liveMarker.setLatLng(point);}
+  if(!liveAccuracy){liveAccuracy=L.circle(point,{radius:accuracy,color:'#1687ff',weight:1.5,opacity:.8,fillColor:'#1687ff',fillOpacity:.10,interactive:false}).addTo(map);}
+  else{liveAccuracy.setLatLng(point);liveAccuracy.setRadius(accuracy);}
+  if(liveFirstFix){map.setView(point,Math.max(map.getZoom(),16),{animate:true});liveFirstFix=false;}
+  else{map.panTo(point,{animate:true,duration:.5});}
+  btn.textContent='📍 Live Location ON';btn.classList.add('active');
+  const accuracyText=accuracy<1000?Math.round(accuracy)+' m':(accuracy/1000).toFixed(1)+' km';
+  status('Live location · ±'+accuracyText,'ok');
+ },error=>{
+  let message='Location পাওয়া যায়নি।';
+  if(error.code===1)message='Location permission denied. Browser settings থেকে Allow করুন।';
+  else if(error.code===2)message='আপনার অবস্থান নির্ণয় করা যাচ্ছে না।';
+  else if(error.code===3)message='Location request timeout হয়েছে। আবার চেষ্টা করুন।';
+  stopLiveLocation(false);toast(message);
+ },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+}
+function stopLiveLocation(showMessage=true){
+ if(liveWatchId!==null){navigator.geolocation.clearWatch(liveWatchId);liveWatchId=null;}
+ liveLocationActive=false;
+ const btn=$('liveLocationBtn');if(btn){btn.textContent='📍 My Live Location';btn.classList.remove('active');}
+ if(showMessage)toast('Live Location বন্ধ করা হয়েছে।');
+ if(liveLastPosition)status('Google Sheets · Connected','ok');
+}
+
+function openSettings(){
+ $('setLayer').value=settings.view||currentLayer;$('setZoom').value=settings.zoom??13;$('setLat').value=settings.centerLat??22.3569;$('setLng').value=settings.centerLng??91.7832;
+ $('setWidth').value=settings.wire.width??4;$('setOpacity').value=settings.wire.opacity??.95;$('setSpeed').value=settings.wire.speed??1.1;$('setAnimated').value=String(settings.wire.animated!==false);
+ $('typeAppearanceSettings').innerHTML=settings.types.map((t,i)=>`<div class="field" style="border:1px solid #354a66;border-radius:9px;padding:9px;background:#0c192b">
+  <label style="font-size:11px;margin-bottom:8px">${esc(t.id)}</label>
+  <label>Display Name</label><input type="text" maxlength="30" data-type-name="${i}" value="${esc(t.name)}" placeholder="যেমন Tower">
+  <label style="margin-top:7px">Icon / Emoji</label><input type="text" maxlength="12" data-type-icon="${i}" value="${esc(t.icon)}" placeholder="যেমন 🗼">
+  <label style="margin-top:7px">Icon Background Color</label><input type="color" data-type-color="${i}" value="${esc(t.color)}">
+ </div>`).join('');
+ $('connectionColorSettings').innerHTML=settings.connectionTypes.map((t,i)=>`<div class="field"><label>${esc(t.name)}</label><input type="color" data-connection-index="${i}" value="${esc(t.color)}"></div>`).join('');
+ openModal('settingsModal');
+}
+function applySettings(){
+ const lat=Number($('setLat').value),lng=Number($('setLng').value),zoom=Number($('setZoom').value),width=Number($('setWidth').value),opacity=Number($('setOpacity').value),speed=Number($('setSpeed').value);
+ if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){toast('সঠিক map center latitude/longitude দিন');return;}
+ settings.view=$('setLayer').value;settings.centerLat=lat;settings.centerLng=lng;settings.zoom=Math.max(1,Math.min(20,zoom||13));
+ settings.wire={...settings.wire,width:Math.max(1,Math.min(12,width||4)),opacity:Math.max(.1,Math.min(1,opacity||.95)),speed:Math.max(.1,Math.min(5,speed||1.1)),animated:$('setAnimated').value==='true'};
+ document.querySelectorAll('[data-type-name]').forEach(el=>{const t=settings.types[Number(el.dataset.typeName)];if(t){const value=el.value.trim();if(value)t.name=value;}});
+ document.querySelectorAll('[data-type-icon]').forEach(el=>{const t=settings.types[Number(el.dataset.typeIcon)];if(t){const value=el.value.trim();if(value)t.icon=value;}});
+ document.querySelectorAll('[data-type-color]').forEach(el=>{const t=settings.types[Number(el.dataset.typeColor)];if(t)t.color=el.value;});
+ document.querySelectorAll('[data-connection-index]').forEach(el=>{const t=settings.connectionTypes[Number(el.dataset.connectionIndex)];if(t)t.color=el.value;});
+ setLayer(settings.view);goDefaultView();renderAll();writeLocalData();saveSettingsToServer();closeModal('settingsModal');toast('Map settings saved');
+}
+function resetSettings(){settings=clone(DEFAULT_SETTINGS);openSettings();toast('Default settings loaded. Save Settings চাপুন।');}
+function typeMeta(id){return settings.types.find(t=>t.id===id)||{name:id,icon:'📍',color:'#10b981',enabled:true};}
+function getNode(id){return nodes.find(n=>String(n.id)===String(id));}
+function nodeName(id){return getNode(id)?.name||'Unknown';}
+function iconFor(n){let t=typeMeta(n.type);return L.divIcon({className:'',html:`<div class="marker" style="background:${esc(t.color)}"><span>${esc(t.icon)}</span></div>`,iconSize:[31,31],iconAnchor:[15,29],popupAnchor:[0,-27]});}
+function connectionMeta(id){return settings.connectionTypes.find(t=>t.id===id)||{name:id,color:'#10b981'};}
+function renderAll(){nodeLayer.clearLayers();lineLayer.clearLayers();renderLines();renderMarkers();renderNodeList();renderLegend();updateStats();}
+function renderMarkers(){
+ nodes.forEach(n=>{let t=typeMeta(n.type);if(t.enabled===false||!Number.isFinite(+n.lat)||!Number.isFinite(+n.lng))return;
+  let m=L.marker([+n.lat,+n.lng],{icon:iconFor(n),draggable:editMode});
+  m.bindPopup(`<div class="popup-title">${esc(n.name)}</div><div class="popup-meta">${esc(t.name)}<br>${n.ip?'IP: '+esc(n.ip)+'<br>':''}${n.code?'Code: '+esc(n.code)+'<br>':''}${esc(n.address||'')}</div>`);
+  m.on('click',()=>showDetails(n.id));
+  if(editMode){m.on('dragstart',pushHistory);m.on('dragend',e=>{let p=e.target.getLatLng();n.lat=p.lat;n.lng=p.lng;renderAll();queueSave();toast('Location moved. Undo দিয়ে ফিরতে পারবেন।');});}
+  m.addTo(nodeLayer);
+ });
+}
+function lineStyle(c){let m=connectionMeta(c.type);let name=(m.name+' '+c.type).toLowerCase();let dash=null,width=Number(settings.wire.width)||4;
+ if(name.includes('wireless')){dash='2 10';width=Math.max(2,width-1);}else if(name.includes('utp')){dash='10 5';width=Math.max(2,width-1);}else if(name.includes('switch'))dash='7 4';else if(name.includes('sub link'))dash='3 7';else if(name.includes('main link'))dash='15 5';else if(name.includes('box'))dash='6 4';else if(name.includes('fiber')&& !name.includes('main'))dash='14 4 3 4';
+ return {color:m.color||'#10b981',dash,width,opacity:Number(settings.wire.opacity)||.95};}
+function stopAnimation(){if(raf!==null)cancelAnimationFrame(raf);raf=null;flow.forEach(x=>(x.dots||[x.dot]).forEach(dot=>lineLayer.removeLayer(dot)));flow=[];}
+function renderLines(){
+ stopAnimation();
+ connections.forEach(c=>{
+  let a=getNode(c.from),b=getNode(c.to);if(!a||!b)return;
+  let pts=[[+a.lat,+a.lng],...(c.points||[]).map(p=>Array.isArray(p)?[+p[0],+p[1]]:[+p.lat,+p.lng]),[+b.lat,+b.lng]];
+  let st=lineStyle(c);
+  let line=L.polyline(pts,{color:st.color,weight:st.width,opacity:st.opacity,dashArray:st.dash,lineCap:'round',lineJoin:'round'}).addTo(lineLayer);
+  if(settings.wire.animated!==false){
+   // Four moving dots per link, with staggered positions for a dense live-data effect.
+   const lengths=[];let total=0;
+   for(let i=1;i<pts.length;i++){const dx=(pts[i][1]-pts[i-1][1])*Math.cos((pts[i][0]+pts[i-1][0])*.008726646);const dy=pts[i][0]-pts[i-1][0];const d=Math.hypot(dx,dy);lengths.push(d);total+=d;}
+   if(total>0){
+    const dots=[];
+    for(let i=0;i<4;i++){
+     const dot=L.circleMarker(pts[0],{radius:i===0?4.2:3.5,color:'#fff',weight:1,fillColor:st.color,fillOpacity:1,interactive:false}).addTo(lineLayer);
+     dots.push(dot);
+    }
+    flow.push({dots,pts,lengths,total,phase:Math.random(),speed:Math.max(.00012,Number(settings.wire.speed||1.1)*.00011)});
+   }
+  }
+  if(editMode)line.on('click',()=>{let act=prompt('Connection action:\n1 = Add bend at midpoint\n2 = Delete connection\nCancel = close');if(act==='1'){pushHistory();let mid=pts[Math.floor(pts.length/2)];c.points=c.points||[];c.points.push(mid);renderAll();queueSave();}if(act==='2'&&confirm('Delete this connection?')){pushHistory();connections=connections.filter(x=>x.id!==c.id);renderAll();queueSave();}});
+ });animateDots();
+}
+function animateDots(){
+ if(raf!==null||!flow.length)return;
+ let last=0;
+ function tick(now){
+  const dt=last?Math.min(40,now-last):16;last=now;
+  flow.forEach(x=>{
+   x.phase=(x.phase+x.speed*dt)%1;
+   x.dots.forEach((dot,j)=>{
+    let target=((x.phase+j*.25)%1)*x.total,idx=0;
+    while(idx<x.lengths.length-1&&target>x.lengths[idx]){target-=x.lengths[idx];idx++;}
+    const q=x.lengths[idx]?target/x.lengths[idx]:0,p=x.pts[idx],z=x.pts[idx+1];
+    dot.setLatLng([p[0]+(z[0]-p[0])*q,p[1]+(z[1]-p[1])*q]);
+   });
+  });
+  raf=requestAnimationFrame(tick);
+ }
+ raf=requestAnimationFrame(tick);
+}
+function renderLegend(){let a=settings.types.filter(t=>t.enabled!==false).map(t=>`<div class="legend-row"><span style="width:9px;height:9px;border-radius:50%;background:${esc(t.color)}"></span>${esc(t.icon)} ${esc(t.name)}</div>`).join('');let b=settings.connectionTypes.filter(t=>t.enabled!==false).map(t=>`<div class="legend-row"><span style="width:23px;border-top:3px solid ${esc(t.color)}"></span>${esc(t.name)}</div>`).join('');$('legendItems').innerHTML=a+'<hr style="border-color:#344963">'+b+'<div class="legend-row">● Moving data flow</div>';}
+function toggleLocationsPanel(force){const panel=$('locationsPanel');if(!panel)return;const open=typeof force==='boolean'?force:!panel.classList.contains('open');panel.classList.toggle('open',open);$('locationsToggleBtn')?.classList.toggle('active',open);}
+function renderNodeList(){let q=$('searchBox').value.toLowerCase();let arr=nodes.filter(n=>[n.name,n.ip,n.code,n.address].join(' ').toLowerCase().includes(q));$('nodeList').innerHTML=arr.length?arr.map(n=>`<div class="node-row" onclick="focusNode('${esc(n.id)}')"><div class="node-emoji">${esc(typeMeta(n.type).icon)}</div><div class="node-copy"><b>${esc(n.name)}</b><small>${esc(typeMeta(n.type).name)} ${n.ip?'· '+esc(n.ip):''}</small></div></div>`).join(''):'<div class="empty">No locations found.</div>';}
+function updateStats(){$('nodeCount').textContent=nodes.length;$('lineCount').textContent=connections.length;$('customerCount').textContent=nodes.filter(n=>n.type==='customer').length;$('headerNodeCount').textContent=nodes.length;}
+function focusNode(id){let n=getNode(id);if(n){map.setView([+n.lat,+n.lng],17);showDetails(id);}}
+function allowedChildren(t){return ({main_box:['sub_box','pole','switch','customer'],sub_box:['sub_box','pole','switch','customer'],pole:['sub_box','pole','switch','customer'],switch:['switch','customer'],customer:[]})[t]||[];}
+function showDetails(id){selectedNodeId=id;let n=getNode(id);if(!n)return;$('detailTitle').textContent=n.name;$('detailContent').innerHTML=`<b>Type:</b> ${esc(typeMeta(n.type).name)}<br><b>IP:</b> ${esc(n.ip||'—')}<br><b>Code:</b> ${esc(n.code||'—')}<br><b>Source:</b> ${esc(nodeName(n.parentId)||'—')}<br><b>Connection:</b> ${esc(n.connectionType||'—')}<br><b>Latitude:</b> ${Number(n.lat).toFixed(7)}<br><b>Longitude:</b> ${Number(n.lng).toFixed(7)}<br><b>Address:</b> ${esc(n.address||'—')}<br><b>Note:</b> ${esc(n.note||'—')}`;$('detailAddBtn').style.display=allowedChildren(n.type).length?'':'none';openModal('detailModal');}
+function addChildSelected(){
+ let p=getNode(selectedNodeId);if(!p)return;let children=allowedChildren(p.type);if(!children.length)return;
+ $('childTypeChoices').innerHTML=children.map(type=>{const meta=typeMeta(type);return `<button type="button" class="btn" style="padding:14px 10px;text-align:left;display:flex;align-items:center;gap:9px" onclick="chooseChildType('${type}')"><span style="font-size:21px">${esc(meta.icon)}</span><span><b>${esc(meta.name)}</b><br><small style="color:#91a4bf">Add ${esc(meta.name)}</small></span></button>`;}).join('');
+ closeModal('detailModal');openModal('childTypeModal');
+}
+function chooseChildType(type){let p=getNode(selectedNodeId);if(!p||!allowedChildren(p.type).includes(type))return;closeModal('childTypeModal');openNodeForm(type,p.id,'');}
+
+function toggleEditMode(){editMode=!editMode;$('viewModeBtn').textContent=editMode?'✎ Edit Mode':'👁 View Mode';$('viewModeBtn').classList.toggle('active',editMode);renderAll();toast(editMode?'Edit mode enabled':'View mode enabled');}
+function openModal(id){$(id).classList.add('show');}function closeModal(id){$(id).classList.remove('show');}
+document.querySelectorAll('.modal-bg').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('show');}));
+function startRootAdd(type){if(!editMode){toast('প্রথমে Edit Mode চালু করুন');return;}openNodeForm(type,'','');}
+function openNodeForm(type,parentId,editId){let n=editId?getNode(editId):null;$('nodeType').value=type;$('editNodeId').value=editId||'';$('nodeModalTitle').textContent=(n?'Edit ':'Add ')+type.replace('_',' ');$('nameLabel').textContent=(type==='customer'?'Customer':type.replace('_',' '))+' Name *';$('nodeName').value=n?.name||'';$('nodeIP').value=n?.ip||'';$('nodeCode').value=n?.code||'';$('nodeLat').value=n?.lat??map.getCenter().lat.toFixed(7);$('nodeLng').value=n?.lng??map.getCenter().lng.toFixed(7);$('nodeAddress').value=n?.address||'';$('nodeNote').value=n?.note||'';
+ $('nodeParent').innerHTML='<option value="">Select source</option>'+nodes.filter(x=>x.id!==(editId||'')).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} — ${esc(typeMeta(x.type).name)}</option>`).join('');$('nodeParent').value=n?.parentId||parentId||'';
+ $('nodeConnectionType').innerHTML='<option value="">Select connection</option>'+settings.connectionTypes.filter(x=>x.enabled!==false).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('nodeConnectionType').value=n?.connectionType||'';
+ $('sourceField').style.display=['sub_box','customer','switch','pole'].includes(type)?'':'none';$('connectionField').style.display=['sub_box','customer','switch','pole'].includes(type)?'':'none';$('ipField').style.display=type==='customer'?'':'none';$('codeField').style.display=type!=='customer'?'':'none';$('addressField').style.display=type==='customer'?'':'none';$('nodeParent').disabled=!!parentId&&!n;openModal('nodeModal');}
+function chooseOnMap(){chooseLocation=true;closeModal('nodeModal');toast('Map-এ ক্লিক করে location বেছে নিন');map.once('click',e=>{if(!chooseLocation)return;$('nodeLat').value=e.latlng.lat.toFixed(7);$('nodeLng').value=e.latlng.lng.toFixed(7);chooseLocation=false;openModal('nodeModal');});}
+function makeAutoCode(type){const prefix=({main_box:'MB',sub_box:'SB',pole:'PL',switch:'SW',customer:'CU'})[type]||'NW';const used=new Set(nodes.map(n=>String(n.code||'')));let i=1,code='';do{code=prefix+'-'+String(i++).padStart(4,'0');}while(used.has(code));return code;}
+function saveNode(){let id=$('editNodeId').value,type=$('nodeType').value,parentId=$('nodeParent').value;let n={id:id||'node_'+Date.now(),type,name:$('nodeName').value.trim(),ip:$('nodeIP').value.trim(),code:$('nodeCode').value.trim()||makeAutoCode(type),lat:Number($('nodeLat').value),lng:Number($('nodeLng').value),address:$('nodeAddress').value.trim(),note:$('nodeNote').value.trim(),parentId,connectionType:$('nodeConnectionType').value};
+ if(!n.name){toast('Name লিখুন');return;}if(!Number.isFinite(n.lat)||!Number.isFinite(n.lng)||n.lat < -90||n.lat>90||n.lng < -180||n.lng>180){toast('সঠিক latitude ও longitude দিন');return;}if(parentId===n.id){toast('নিজেকেই source করা যাবে না');return;}
+ if(['sub_box','customer','switch','pole'].includes(type)&&!parentId&&type!=='pole'){toast('Source নির্বাচন করুন');return;}if(parentId&&!n.connectionType){toast('Connection type নির্বাচন করুন');return;}
+ pushHistory();if(id){let i=nodes.findIndex(x=>x.id===id);if(i>=0)nodes[i]=n;connections=connections.filter(c=>c.to!==id);if(parentId)connections.push({id:'line_'+Date.now(),from:parentId,to:id,type:n.connectionType||'direct',points:[]});}
+ else{nodes.push(n);if(parentId)connections.push({id:'line_'+Date.now(),from:parentId,to:n.id,type:n.connectionType||'direct',points:[]});}
+ closeModal('nodeModal');renderAll();queueSave();toast('Location saved');}
+function editSelected(){let n=getNode(selectedNodeId);if(!n)return;closeModal('detailModal');openNodeForm(n.type,'',n.id);}
+function deleteSelected(){let n=getNode(selectedNodeId);if(!n||!confirm('Delete '+n.name+' and its child locations?'))return;pushHistory();let gone=new Set([n.id]),again=true;while(again){again=false;nodes.forEach(x=>{if(x.parentId&&gone.has(x.parentId)&&!gone.has(x.id)){gone.add(x.id);again=true;}});}nodes=nodes.filter(x=>!gone.has(x.id));connections=connections.filter(c=>!gone.has(c.from)&&!gone.has(c.to));closeModal('detailModal');renderAll();queueSave();toast('Location deleted');}
+function openConnectionModal(){if(!editMode){toast('প্রথমে Edit Mode চালু করুন');return;}if(nodes.length<2){toast('কমপক্ষে দুটি location যোগ করুন');return;}$('lineFrom').innerHTML=nodes.map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');$('lineTo').innerHTML=nodes.map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');$('lineType').innerHTML=settings.connectionTypes.filter(t=>t.enabled!==false).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$('lineTo').selectedIndex=1;openModal('lineModal');}
+function saveConnection(){let from=$('lineFrom').value,to=$('lineTo').value,type=$('lineType').value;if(!from||!to||from===to){toast('দুটি আলাদা location নির্বাচন করুন');return;}if(connections.some(c=>c.from===from&&c.to===to)){toast('এই connection আগে থেকেই আছে');return;}pushHistory();connections.push({id:'line_'+Date.now(),from,to,type,points:[]});closeModal('lineModal');renderAll();queueSave();toast('Connection created');}
+function pushHistory(){undoStack.push({nodes:clone(nodes),connections:clone(connections)});if(undoStack.length>60)undoStack.shift();redoStack=[];historyButtons();}
+function historyButtons(){$('undoBtn').disabled=!undoStack.length;$('redoBtn').disabled=!redoStack.length;}
+function undo(){if(!undoStack.length)return;redoStack.push({nodes:clone(nodes),connections:clone(connections)});let s=undoStack.pop();nodes=s.nodes;connections=s.connections;historyButtons();renderAll();queueSave();toast('Undo complete');}
+function redo(){if(!redoStack.length)return;undoStack.push({nodes:clone(nodes),connections:clone(connections)});let s=redoStack.pop();nodes=s.nodes;connections=s.connections;historyButtons();renderAll();queueSave();toast('Redo complete');}
+function apiGet(action){
+ return new Promise((resolve,reject)=>{
+  const cb='oneOnlineMapCb_'+Date.now()+'_'+Math.floor(Math.random()*1000000);
+  const script=document.createElement('script');let done=false;
+  const timer=setTimeout(()=>finish(new Error('Google Sheets API timeout. Apps Script deployment/access check করুন।')),18000);
+  function finish(err,data){if(done)return;done=true;clearTimeout(timer);try{delete window[cb];}catch(e){window[cb]=undefined;}script.remove();err?reject(err):resolve(data);}
+  window[cb]=data=>finish(null,data);
+  script.onerror=()=>finish(new Error('Google Sheets API load failed. Web App URL বা deployment access check করুন।'));
+  script.src=API_URL+'?action='+encodeURIComponent(action)+'&callback='+encodeURIComponent(cb)+'&_='+Date.now();
+  document.head.appendChild(script);
+ });
+}
+async function apiPost(action,data){
+ const payload=action==='save'?{action:'save',data}:{action:'savesettings',settings:data};
+ const body=new URLSearchParams({payload:JSON.stringify(payload)});
+ await fetch(API_URL,{method:'POST',mode:'no-cors',redirect:'follow',body});
+ await new Promise(r=>setTimeout(r,850));
+ return apiGet(action==='save'?'bootstrap':'settings');
+}
+function applyLoadedSettings(raw){
+ settings=Object.assign(clone(DEFAULT_SETTINGS),raw||{});
+ if(!Array.isArray(settings.types))settings.types=clone(DEFAULT_SETTINGS.types);
+ if(!Array.isArray(settings.connectionTypes))settings.connectionTypes=clone(DEFAULT_SETTINGS.connectionTypes);
+ settings.wire=Object.assign({},DEFAULT_SETTINGS.wire,settings.wire||{});
+}
+function queueSave(){clearTimeout(saveTimer);writeLocalData();status('Saving to Google Sheets...');saveTimer=setTimeout(saveNow,350);}
+async function saveNow(){
+ if(saving){saveAgain=true;return;}
+ saving=true;
+ try{
+  do{
+   saveAgain=false;writeLocalData();
+   const result=await apiPost('save',{nodes,connections});
+   if(!result||result.success!==true)throw new Error(result?.error||'Sheet save verification failed.');
+   const savedIds=new Set((result.nodes||[]).map(n=>String(n.id)));
+   if(nodes.some(n=>!savedIds.has(String(n.id)))||(result.connections||[]).length!==connections.length)throw new Error('Save verify mismatch: Sheet data count মিলছে না।');
+  }while(saveAgain);
+  status('Google Sheets · Synced','ok');
+ }catch(e){writeLocalData();status('Sheets save failed · Local backup kept','err');toast('Google Sheets save হয়নি: '+(e.message||e));}
+ finally{saving=false;}
+}
+async function saveSettings(part){settings=Object.assign({},settings,part||{});writeLocalData();return saveSettingsToServer();}
+async function saveSettingsToServer(){
+ try{status('Saving settings...');const result=await apiPost('settings',settings);if(!result||result.success!==true)throw new Error(result?.error||'Settings verification failed');applyLoadedSettings(result.settings||settings);writeLocalData();status('Google Sheets · Synced','ok');}
+ catch(e){writeLocalData();status('Settings save failed','err');toast('Settings Sheet-এ save হয়নি: '+(e.message||e));}
+}
+function normalizeNode(n){return {id:String(n.id||''),type:n.type||'customer',name:n.name||'Unnamed',ip:n.ip||'',code:n.code||'',lat:Number(n.lat),lng:Number(n.lng),address:n.address||'',note:n.note||'',parentId:n.parentId||'',connectionType:n.connectionType||''};}
+function normalizeConnection(c){let p=c.points||c.bends||[];if(typeof p==='string'){try{p=JSON.parse(p);}catch(e){p=[];}}return {id:String(c.id||''),from:String(c.from||c.fromId||''),to:String(c.to||c.toId||''),type:c.type||'direct',points:Array.isArray(p)?p:[]};}
+async function loadAll(){
+ $('loading').style.display='flex';status('Connecting to Google Sheets...');
+ try{
+  const local=readLocalData()||{};
+  const remote=await apiGet('bootstrap');
+  if(!remote||remote.success!==true)throw new Error(remote?.error||'Google Sheets থেকে data পাওয়া যায়নি।');
+  const remoteNodes=Array.isArray(remote.nodes)?remote.nodes:[];
+  const remoteConnections=Array.isArray(remote.connections)?remote.connections:[];
+  if(remoteNodes.length===0&&remoteConnections.length===0&&(Array.isArray(local.nodes)&&local.nodes.length || Array.isArray(local.connections)&&local.connections.length || local.settings)){
+   nodes=local.nodes.map(normalizeNode);connections=(local.connections||[]).map(normalizeConnection);applyLoadedSettings(local.settings||remote.settings||{});
+   status('Migrating browser data to Google Sheets...');
+   const migrated=await apiPost('save',{nodes,connections});
+   if(!migrated||migrated.success!==true)throw new Error(migrated?.error||'পুরোনো browser data Sheet-এ পাঠানো যায়নি।');
+   if(local.settings)await apiPost('settings',local.settings);
+  }else{
+   nodes=remoteNodes.map(normalizeNode);connections=remoteConnections.map(normalizeConnection);applyLoadedSettings(remote.settings||{});
+  }
+  writeLocalData();setLayer(settings.view||'road');renderAll();
+  if(!nodes.length)$('nodeList').innerHTML='<div class="empty">No locations yet. Enable Edit Mode and add your first Main Box or Pole.</div>';
+  status('Google Sheets · Connected','ok');
+ }catch(e){
+  const local=readLocalData();
+  if(local){nodes=(local.nodes||[]).map(normalizeNode);connections=(local.connections||[]).map(normalizeConnection);applyLoadedSettings(local.settings||{});setLayer(settings.view||'road');renderAll();}
+  status('Google Sheets · Connection failed','err');
+  $('nodeList').innerHTML='<div class="empty">Google Sheets connection failed.<br>'+esc(e.message||e)+'<br><br>Apps Script Web App-এ Execute as Me এবং Anyone access দিয়ে নতুন version Deploy করুন।</div>';
+  toast('Sheet connection failed: '+(e.message||e));
+ }finally{$('loading').style.display='none';}
+}
+window.addEventListener('load',async()=>{
+ const hardStop=setTimeout(()=>{const overlay=$('loading');if(overlay){overlay.style.display='none';status('Map library timeout','err');$('nodeList').innerHTML='<div class="empty">Map library load হতে দেরি হচ্ছে। Internet/CDN access check করে Refresh দিন।</div>'; }},15000);
+ try{
+  await loadLeaflet();
+  initMap();
+  historyButtons();
+  await loadAll();
+ }catch(e){
+  status('Map startup error','err');
+  const list=$('nodeList');if(list)list.innerHTML='<div class="empty">'+esc(e.message||'Map could not start')+'</div>';
+  toast(e.message||'Map could not start');
+  const loading=$('loading');if(loading)loading.style.display='none';
+ }finally{clearTimeout(hardStop);}
+ document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}
+ });
+});
+</script>
+</body></html>
